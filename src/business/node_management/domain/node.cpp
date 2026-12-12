@@ -1,7 +1,7 @@
 #include "node.h"
 
-#include <algorithm>
-#include <cctype>
+// #include <algorithm>
+// #include <cctype>
 #include <string_view>
 
 namespace{
@@ -31,9 +31,9 @@ std::string stringField(const nlohmann::json &object, std::string_view name)
     }
 
 std::string extractCredential(const std::string &protocol,
-                              const nlohmann::json &rawFields)
+                              const nlohmann::json &raw_fields)
     {
-    const auto &fields = configObject(rawFields);
+    const auto &fields = configObject(raw_fields);
 
     // V1 matching heuristic. Protocol schemas may need refinement as parsers
     // are implemented.
@@ -56,12 +56,14 @@ std::string extractCredential(const std::string &protocol,
 
 } // namespace
 
-Node::Node(NodeId id, std::optional<SubscriptionId> subscriptionId,
+namespace app::business::node_management::domain{
+
+Node::Node(NodeId id, std::optional<SubscriptionId> subscription_id,
            std::string protocol, std::string address, std::uint16_t port,
-           ProtocolConfig protocolConfig)
-    : id_(std::move(id)), subscriptionId_(std::move(subscriptionId)),
+           ProtocolConfig protocol_config)
+    : id_(std::move(id)), subscription_id_(std::move(subscription_id)),
       protocol_(std::move(protocol)), address_(std::move(address)), port_(port),
-      protocolConfig_(std::move(protocolConfig))
+      protocol_config_(std::move(protocol_config))
     {
     }
 
@@ -69,12 +71,14 @@ NodeIdentityKey Node::identityKey() const
     {
     return NodeIdentityKey{
         protocol_, address_, port_,
-        extractCredential(protocol_, protocolConfig_.fields)};
+        extractCredential(protocol_, protocol_config_.fields_)};
     }
 
-Node Node::AssignId(NodeId id) const
+Node Node::assignId(NodeId id) const
     {
     Node copy = *this;
     copy.id_ = std::move(id);
     return copy;
     }
+
+}//namespace app::business::node_management::domain

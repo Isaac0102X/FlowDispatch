@@ -1,6 +1,6 @@
 add_library(app_adapter_qt STATIC
-    QtLogBridge.cpp
-    QtLogBridge.h
+    qt_log_bridge.cpp
+    qt_log_bridge.h
 )
 
 set_target_properties(app_adapter_qt PROPERTIES AUTOMOC ON)

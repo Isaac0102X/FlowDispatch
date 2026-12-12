@@ -469,7 +469,7 @@ end note
     订阅更新时序图，重点确认活动节点保护与节点所有权/生命周期是否自洽。
 2.  补齐订阅更新失败路径：抓取失败、解析失败、替换失败、保存失败分别如何保持状态一致。
 3.  回到 `ProxyRuntimeController`，继续验证 Contract 4（start/stop
-    Proxy）与 Contract 5/6（RunMode/TUN）的协作和失败补偿。
+    Proxy）与 Contract 5/6（run_mode/TUN）的协作和失败补偿。
 4.  依据验证结果更新设计类图，而不是把当前工作清单视为完全定稿。
 
 新 session 应优先遵守本文件明确标记的已确认决策；遇到 TODO

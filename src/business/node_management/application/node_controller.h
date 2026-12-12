@@ -1,34 +1,31 @@
 #pragma once
 
 #include "../infrastructure/subscription_update_ports.h"
+#include "../infrastructure/subscription_repository.h"
 
 namespace app::business::node_management::application {
 
 using namespace app::business::node_management::infrastructure;
+using UpdateSuccess = bool;
 
-class NodeController {
+class NodeController
+    {
 public:
-    NodeController(SubscriptionRepository& subscriptions,
-                   SubscriptionFetcher& fetcher,
-                   NodeLinkParser& parser,
-                   ProxyCore& core,
-                   NodeRepository& nodes,
-                   UpdateLogger& logger,
-                   UpdateNotifier& notifier)
-        : subscriptions_(subscriptions), fetcher_(fetcher), parser_(parser), core_(core),
-          nodes_(nodes), logger_(logger), notifier_(notifier) {}
+    NodeController(SubscriptionRepository &subscriptions)
+        : subscriptions_(subscriptions)
+        {
+        }
 
     // Returns true only when the whole update flow reports success.
-    bool updateSubscription(const SubscriptionId& id, FetchMode mode, UpdateTrigger trigger);
+    UpdateSuccess updateSubscription(
+        const SubscriptionId &id, FetchMode mode = FetchMode::Direct, UpdateTrigger trigger = UpdateTrigger::Manual);
 
 private:
-    SubscriptionRepository& subscriptions_;
-    SubscriptionFetcher& fetcher_;
-    NodeLinkParser& parser_;
-    ProxyCore& core_;
-    NodeRepository& nodes_;
-    UpdateLogger& logger_;
-    UpdateNotifier& notifier_;
-};
+    SubscriptionRepository &subscriptions_;
+    SubscriptionFetcher* fetcher_;
+    NodeLinkParser* parser_;
+    ProxyCore* core_;
+    NodeRepository* nodes_;
+    };
 
 } // namespace app::business::node_management::infrastructure

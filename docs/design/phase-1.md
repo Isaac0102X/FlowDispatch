@@ -105,7 +105,7 @@
 - **Postconditions**: UI continuously shows rates, cumulative traffic, connection log.  
 - **Main success**:
   1. Core stats throughput & bytes while forwarding.
-  2. UI subscribes via IPC (gRPC/WebSocket).
+  2. UI subscribes via IPC (grpc/WebSocket).
   3. UI renders every ~1 s: ↑/↓ rates, session + cumulative traffic.
   4. User opens connection-log panel → live rows (domain, rule, node, RTT).
 - **Extensions**: IPC broken → rates zero, toast, auto-reconnect.

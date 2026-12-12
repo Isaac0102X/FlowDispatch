@@ -1,5 +1,5 @@
 add_library(app_adapter_json STATIC
-    JsonConfigStore.cpp
+    json_config_store.cpp
 )
 
 target_link_libraries(app_adapter_json

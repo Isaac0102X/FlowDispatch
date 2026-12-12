@@ -3,11 +3,11 @@ add_subdirectory(cfg_management)
 add_subdirectory(business)
 add_subdirectory(adapters)
 add_subdirectory(ui)
-add_subdirectory(bootstrap)
+add_subdirectory(app)
 
 
 add_executable(${PROJECT_NAME} main.cpp)
-target_link_libraries(${PROJECT_NAME} PRIVATE app_bootstrap Qt6::Widgets)
+target_link_libraries(${PROJECT_NAME} PRIVATE app_assembly Qt6::Widgets)
 set_target_properties(${PROJECT_NAME} PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}>"
 )
@@ -39,10 +39,10 @@ foreach(ASSET ${ASSETS})
 endforeach()
 
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory
-        $<TARGET_FILE_DIR:${PROJECT_NAME}>/nodes
-    COMMAND ${CMAKE_COMMAND} -E make_directory
-        $<TARGET_FILE_DIR:${PROJECT_NAME}>/groups
+    # COMMAND ${CMAKE_COMMAND} -E make_directory
+    #     $<TARGET_FILE_DIR:${PROJECT_NAME}>/nodes
+    # COMMAND ${CMAKE_COMMAND} -E make_directory
+    #     $<TARGET_FILE_DIR:${PROJECT_NAME}>/groups
     COMMAND ${CMAKE_COMMAND} -E make_directory
         $<TARGET_FILE_DIR:${PROJECT_NAME}>/dashboard
     COMMAND ${CMAKE_COMMAND} -E copy
@@ -67,25 +67,18 @@ install(FILES
         DESTINATION dashboard
         RENAME index.html)
 
-# 4) 空目录 nodes/groups：install 没有“只建空目录”的语法，用 install(CODE)
-install(CODE [[
-    file(MAKE_DIRECTORY "${CMAKE_INSTALL_PREFIX}/nodes")
-    file(MAKE_DIRECTORY "${CMAKE_INSTALL_PREFIX}/groups")
-]])
-
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION .)
 #install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/README.md" DESTINATION . OPTIONAL)
 
 # 模板清单：新增业务配置段时，在这里加一行即可（其余构建逻辑不用改）。
 set(APP_CONFIG_TEMPLATES
-    app.json
     basic/log.json
     basic/common.json
     )
 
 foreach(tpl IN LISTS APP_CONFIG_TEMPLATES)
-    get_filename_component(tpl_dir  "${tpl}" DIRECTORY)   # node_management / 空
-    get_filename_component(tpl_name "${tpl}" NAME_WE)     # node_config / app
+    get_filename_component(tpl_dir  "${tpl}" DIRECTORY)
+    get_filename_component(tpl_name "${tpl}" NAME_WE)
     # 模板在发布时统一改名为 *.default.json，与用户配置 *.json 明确区分
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../assets/config/${tpl}"
             DESTINATION "Config/${tpl_dir}"

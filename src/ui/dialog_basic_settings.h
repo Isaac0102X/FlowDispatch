@@ -1,11 +1,11 @@
-#ifndef DIALOG_BASIC_SETTINGS_H
-#define DIALOG_BASIC_SETTINGS_H
+#ifndef FLOWDISPATCH_SRC_UI_DIALOG_BASIC_SETTINGS_H_
+#define FLOWDISPATCH_SRC_UI_DIALOG_BASIC_SETTINGS_H_
 
 #include <QDialog>
 
-#include "cfg_management/BasicSettings/LogConfigSection.h"
-#include "cfg_management/BasicSettings/CommonSection.h"
-#include "infra/config/IConfigStore.h"
+#include "cfg_management/basic_settings/log_config_section.h"
+#include "cfg_management/basic_settings/common_section.h"
+#include "infra/config/i_config_store.h"
 
 namespace Ui {
     class DialogBasicSettings;
@@ -15,8 +15,8 @@ class DialogBasicSettings : public QDialog {
     Q_OBJECT
 
 public:
-    explicit DialogBasicSettings(app::cfg_management::LogConfigSection &section,
-                                 app::cfg_management::BasicSettings::CommonSection &common,
+    explicit DialogBasicSettings(app::cfg_management::LogConfigSection &log_cfg,
+                                 app::cfg_management::basic_settings::CommonSection &common_cfg,
                                  app::infra::config::IConfigStore &store,
                                  QWidget *parent = nullptr);
 
@@ -27,25 +27,26 @@ public slots:
     void accept();
 
 private:
-    app::infra::config::FieldMap collect() const;
-    void load_common_settings();
-    void load_log_settings();
+    app::infra::config::FieldMap collectLogCfg() const;
+    app::infra::config::FieldMap collectCommonCfg() const;
+    void loadCommonSettings();
+    void loadLogSettings();
 
-    Ui::DialogBasicSettings *ui;
-    app::cfg_management::LogConfigSection &section_;
-    app::cfg_management::BasicSettings::CommonSection &common_;
+    Ui::DialogBasicSettings *ui_;
+    app::cfg_management::LogConfigSection &log_cfg_;
+    app::cfg_management::basic_settings::CommonSection &common_cfg_;
     app::infra::config::IConfigStore &store_;
 
 
 private slots:
 
-    void refresh_auth();
+    void refreshAuth();
 
-    void on_set_custom_icon_clicked();
+    void onSetCustomIconClicked();
 
-    void on_inbound_auth_clicked();
+    void onInboundAuthClicked();
 
-    void on_core_settings_clicked();
+    void onCoreSettingsClicked();
 };
 
-#endif // DIALOG_BASIC_SETTINGS_H
+#endif // FLOWDISPATCH_SRC_UI_DIALOG_BASIC_SETTINGS_H_

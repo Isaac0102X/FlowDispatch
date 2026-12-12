@@ -1,5 +1,5 @@
 add_library(app_infra STATIC
-    logging/Log.cpp
+    logging/log.cpp
 )
 
 target_include_directories(app_infra PUBLIC

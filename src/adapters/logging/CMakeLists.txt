@@ -1,6 +1,6 @@
 add_library(app_adapter_logging STATIC
-    SinkFactory.cpp
-    ../spdlog/SpdlogLogger.cpp
+    sink_factory.cpp
+    ../spdlog/spdlog_logger.cpp
 )
 
 target_link_libraries(app_adapter_logging

@@ -7,11 +7,10 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Debug)
 endif()
 
-#include_directories("${CMAKE_CURRENT_SOURCE_DIR}/src/Include")
+#include_directories("${CMAKE_CURRENT_SOURCE_DIR}/src/include")
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Network Svg)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
 
 add_subdirectory(src)
-

@@ -1,8 +1,8 @@
 #include "node_controller.h"
 #include "errors.h"
+#include "infra/logging/log.h"
 
 #include <algorithm>
-#include <chrono>
 #include <exception>
 #include <string>
 #include <utility>
@@ -10,93 +10,75 @@
 
 namespace app::business::node_management::application {
 
-namespace {
-
-std::string messageFor(const std::exception& e) { return e.what(); }
-
-} // namespace
-
-bool NodeController::updateSubscription(const SubscriptionId &id,
+UpdateSuccess NodeController::updateSubscription(const SubscriptionId &id,
                                         FetchMode mode, UpdateTrigger trigger)
     {
     try
         {
-        Subscription *subscription = subscriptions_.findById(id);
-        if (subscription == nullptr)
+        auto && subscription = subscriptions_.require(id);
+
+        if(subscription.is_updating_)
             {
-            throw SubscriptionNotFoundError(id.value);
+            APP_LOG_WARN("Subscription {} is already updating, skipping update", subscription.display_name_);
+            return false;
             }
+        subscription.is_updating_ = true;
 
         // Fetch and parse before mutating repository state: fetch/parse
         // failures leave old nodes intact.
-        const std::string rawData = fetcher_.fetch(*subscription, mode);
-        std::vector<Node> newNodes = parser_.parse(rawData, subscription->id());
-        if (newNodes.empty())
+        const std::string raw_data = fetcher_->fetch(subscription, mode);
+        std::vector<Node> new_nodes = parser_->parse(raw_data, subscription.id_);
+        if (new_nodes.empty())
             {
             throw NoValidNodesError{};
             }
 
-        std::optional<NodeId> protectedNodeId;
-        if (const auto activeId = core_.activeNodeId())
+        std::optional<NodeId> protected_node_id;
+        if (const auto active_id = core_->activeNodeId())
             {
-            const Node *oldActive = nodes_.findById(*activeId);
-            if (oldActive != nullptr &&
-                oldActive->subscriptionId() == subscription->id())
+            const Node *old_active = nodes_->findById(*active_id);
+            if (old_active != nullptr &&
+                old_active->subscriptionId() == subscription.id_)
                 {
-                const NodeIdentityKey oldKey = oldActive->identityKey();
+                const NodeIdentityKey old_key = old_active->identityKey();
                 const auto match =
-                    std::find_if(newNodes.begin(), newNodes.end(),
-                                 [&oldKey](const Node &candidate)
-                { return candidate.identityKey() == oldKey; });
+                    std::find_if(new_nodes.begin(), new_nodes.end(),
+                                 [&old_key](const Node &candidate)
+                { return candidate.identityKey() == old_key; });
 
-                if (match != newNodes.end())
+                if (match != new_nodes.end())
                     {
                     //activeNode is in new nodes list, id retains
-                    *match = match->AssignId(oldActive->id());
+                    *match = match->assignId(old_active->id());
                     }
                 else
                     {
                     //mark the running node as protected
-                    protectedNodeId = oldActive->id();
+                    protected_node_id = old_active->id();
                     }
                 }
             }
 
-        nodes_.replaceSubscriptionNodes(subscription->id(), std::move(newNodes),
-                                        protectedNodeId);
-        subscription->markUpdated(std::chrono::system_clock::now());
-        subscriptions_.save(*subscription);
-        notifier_.refreshNodeList();
+        nodes_->replaceSubscriptionNodes(subscription.id_, std::move(new_nodes),
+                                        protected_node_id);
+
+        subscriptions_.markRun(subscription.id_);
+        //refreshNodeList();
+        subscription.is_updating_ = false;
         return true;
         }
     catch (const SubscriptionUpdateError &e)
         {
-        logger_.error(std::string{"Subscription update failed: "} +
-                      messageFor(e));
-        if (trigger == UpdateTrigger::Manual)
-            {
-            notifier_.showManualUpdateFailure(e.what());
-            }
+        APP_LOG_ERROR("Subscription update failed: {}", e.what());
+        //如果直连方式更新失败，可以在此回退为代理方式更新
         }
     catch (const std::exception &e)
         {
-        logger_.error(std::string{"Unexpected subscription update failure: "} +
-                      messageFor(e));
-        if (trigger == UpdateTrigger::Manual)
-            {
-            notifier_.showManualUpdateFailure(
-                "Unexpected error while updating subscription.");
-            }
+        APP_LOG_ERROR("Unexpected subscription update failure: {}", e.what());
         }
     catch (...)
         {
-        logger_.error(
-            "Unknown non-standard exception while updating subscription.");
-        if (trigger == UpdateTrigger::Manual)
-            {
-            notifier_.showManualUpdateFailure(
-                "Unknown error while updating subscription.");
-            }
+        APP_LOG_ERROR("Unknown non-standard exception while updating subscription.");
         }
     return false;
     }
