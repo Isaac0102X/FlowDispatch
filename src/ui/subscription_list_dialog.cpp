@@ -227,25 +227,37 @@ void SubscriptionListDialog::createSubscription()
 
     refresh();
     selectRowById(new_id);
+    emit subscriptionCreated(
+        QString::fromStdString(new_id.toString()), currentName());
     editSubscription(); // 建完直接打开编辑，先把 cron 等参数填上，少一次往返
     }
 
 void SubscriptionListDialog::editSubscription()
     {
-    // 标题用任务名（UUID 不给用户看）；没选中/空名时 currentName() 已兜底
+    const auto id = selectedId();
+    if (!id.has_value())
+        return;
+
+    // 标题用订阅名（UUID 不给用户看）；没选中/空名时 currentName() 已兜底
     const QString name = currentName();
 
     // 适配器把"一个动态任务"变成通用弹框认识的配置段：
     // 这样新增/修改任务不需要任何专用 UI 类（开闭原则的落点）。
     try
         {
-        SubscriptionSection adapter(repo_, selectedId().value());
+        SubscriptionSection adapter(repo_, *id);
         ConfigEditDialog dlg(adapter, store_, this);
         // 通用弹框默认标题是"配置 - <section id>"，这里换成更好读的订阅名
         dlg.setWindowTitle(QStringLiteral("Edit Subscription - ") + name);
         // 注意：弹框里的"确定"保存失败由 ConfigEditDialog::onAccept 自己 catch
         // 并提示， 不会抛到这里；这里兜的是"打开弹框时任务已不存在"。
-        dlg.exec();
+        if (dlg.exec() == QDialog::Accepted)
+            {
+            const auto &updated = repo_.require(*id);
+            emit subscriptionEdited(
+                QString::fromStdString(id->toString()),
+                QString::fromStdString(updated.display_name_));
+            }
         }
     catch (const std::bad_optional_access& e)
         {
@@ -288,30 +300,35 @@ void SubscriptionListDialog::removeSubscription()
         subscription == nullptr ? QString::fromStdString(std::string(kFallbackName))
                      : QString::fromStdString(subscription->display_name_);
 
-    const auto answer = QMessageBox::question(this, QStringLiteral("delete subscription"),
-        QStringLiteral("confirm delete subscription '%1' ?")
+    const auto answer = QMessageBox::question(this, QStringLiteral("Delete Subscription"),
+        QStringLiteral("Are you sure you want to delete subscription '%1'?")
             .arg(name),
         QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (answer != QMessageBox::Yes)
         return;
 
     // remove 不抛异常，但也不止两种结果：三种结果分别对应三种界面反馈。
-    switch (repo_.remove(*id))
+    const DeleteOutcome outcome = repo_.remove(*id);
+    switch (outcome)
         {
     case DeleteOutcome::NotFound:
-        QMessageBox::warning(this, QStringLiteral("Delete"),
-            QStringLiteral("订阅已不存在（可能已被删除）。"));
+        QMessageBox::warning(this, QStringLiteral("Subscription Not Found"),
+            QStringLiteral("This subscription no longer exists. It may have already been deleted."));
         break;
     case DeleteOutcome::Failed:
         // 只有"文件还在"才会走到这里：必须明确告诉用户没删成，
         // 否则列表刷新后任务还在，用户会以为按钮坏了。
-        QMessageBox::warning(this, QStringLiteral("删除失败"),
-            QStringLiteral("任务配置删不掉（文件可能被其它程序占用，"
-                           "或配置文件目录无写权限），任务仍然保留。"));
+        QMessageBox::warning(this, QStringLiteral("Deletion Failed"),
+            QStringLiteral("The subscription could not be deleted. The configuration file may be "
+                           "in use or the directory may not be writable. The subscription has "
+                           "been kept."));
         break;
     case DeleteOutcome::Removed:
         break; // 成功不打扰：列表刷新即可
         }
+    if (outcome != DeleteOutcome::Failed)
+        emit subscriptionRemoved(QString::fromStdString(id->toString()));
+
     refresh(); // 无论结果都刷新：保证列表与内存/磁盘一致
     }
 

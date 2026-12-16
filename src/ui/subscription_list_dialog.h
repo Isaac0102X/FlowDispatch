@@ -36,6 +36,11 @@ public:
         app::business::node_management::infrastructure::SubscriptionRepository& repo,
         app::infra::config::IConfigStore &store, QWidget *parent = nullptr);
 
+signals:
+    void subscriptionCreated(const QString &id, const QString &name);
+    void subscriptionEdited(const QString &id, const QString &name);
+    void subscriptionRemoved(const QString &id);
+
 private slots:
     void refresh();
     void createSubscription();

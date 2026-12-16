@@ -10,6 +10,7 @@
 
 #include "app/app_context.h"
 
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -17,6 +18,8 @@ class MainWindow;
 QT_END_NAMESPACE
 
 namespace app::ui {
+
+class SubscriptionListDialog;
 
 class MainWindow : public QMainWindow
     {
@@ -26,10 +29,7 @@ class MainWindow : public QMainWindow
         explicit MainWindow(app::assembly::AppContext &ctx, QWidget *parent = nullptr);
 
         ~MainWindow() override;
-
-        void showLogImpl(const QString &log);
         void refreshProxyList(const int &id = -1);
-        void showGroup(int gid);
         void refreshGroups();
         void refreshStatus(const QString &traffic_update = "");
 
@@ -37,14 +37,12 @@ class MainWindow : public QMainWindow
         void profileSelected(int id);
 
     public slots:
-        void onCommitDataRequest();
         void onMenuExitTriggered();
 
     #ifndef MW_INTERFACE
 
     private slots:
         void onMenuBasicSettingsTriggered();
-        void onMenuVpnSettingsTriggered();
         void onMenuAddFromClipboardTriggered() {}
         void onMenuMoveTriggered() {}
         void onMenuDeleteTriggered() {}
@@ -64,13 +62,27 @@ class MainWindow : public QMainWindow
         void onProxyListTableCustomContextMenuRequested(const QPoint &pos);
         void onTabWidgetCurrentChanged(int index);
 
+        void onSubscriptionCreated(const QString &id, const QString &name);
+        void onSubscriptionEdited(const QString &id, const QString &name);
+        void onSubscriptionRemoved(const QString &id);
+        void onTrayIconActivated(QSystemTrayIcon::ActivationReason reason);
+
     private:
         Ui::MainWindow *ui_;
         QSystemTrayIcon *tray_;
-        int icon_status_ = -1;
 
+        SubscriptionListDialog* subscription_dialog_;
         app::assembly::AppContext& ctx_;
 
+        void connectSignals();
+        void connectMenuSignals();
+        void connectViewSignals();
+        void connectSubscriptionSignals();
+        void connectTraySignals();
+        void showLogImpl(const QString &log);
+        void setupTrayIcon();
+        void loadSubscriptionTabs();
+        int addSubscriptionTab(const QString &id, const QString &name);
         void closeEvent(QCloseEvent *event) override;
 
     protected:
